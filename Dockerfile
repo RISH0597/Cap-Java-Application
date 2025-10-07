@@ -1,7 +1,14 @@
-FROM openjdk:latest
+# Stage 1: Build the application
+FROM maven:latest AS build
 WORKDIR /app
-COPY pom.xml ./
-RUN mvn clean package
-COPY src/ ./src/
+COPY pom.xml .
+COPY src ./src
+RUN mvn clean package -DskipTests
+ 
+# Stage 2: Deploy to Tomcat
+FROM tomcat:9.0
+COPY --from=build /app/target/maven-web-application.war /usr/local/tomcat/webapps/ROOT.war
+ 
 EXPOSE 8080
-CMD ["java", "-jar", "target/java-docker-tutorial-1.0-SNAPSHOT.jar"]
+ 
+CMD ["catalina.sh", "run"]
